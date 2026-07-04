@@ -15,7 +15,6 @@ export function useRoomSocket(code, playerId) {
   useEffect(() => {
     stopRef.current = false;
     let timer = null;
-
     const connect = () => {
       const wsUrl = `${BACKEND_URL.replace(/^http/, "ws")}/api/ws/${code}/${playerId}`;
       const ws = new WebSocket(wsUrl);
@@ -62,6 +61,8 @@ export function useRoomSocket(code, playerId) {
       clearTimeout(timer);
       wsRef.current?.close();
     };
+    // BACKEND_URL is a module constant and state setters are stable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, playerId]);
 
   const send = useCallback((payload) => {

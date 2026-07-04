@@ -4,8 +4,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
-import random
-import string
+import secrets
 import uuid
 from pathlib import Path
 from pydantic import BaseModel
@@ -94,7 +93,7 @@ ROOMS = {}
 
 def gen_code():
     while True:
-        code = ''.join(random.choices(CODE_CHARS, k=6))
+        code = ''.join(secrets.choice(CODE_CHARS) for _ in range(6))
         if code not in ROOMS:
             return code
 
@@ -252,72 +251,97 @@ async def finalize_match(room):
     await room.broadcast_room()
 
 
+def _require_host(room, pid):
+    if pid != room.host_id:
+        raise GameError("Only the host can do that")
+
+
+async def _msg_select_game(room, pid, msg):
+    _require_host(room, pid)
+    if room.status == "playing":
+        raise GameError("Game already in progress")
+    game = msg.get("game")
+    if game not in GAMES:
+        raise GameError("Unknown game")
+    room.game = game
+    await room.broadcast_room()
+
+
+async def _msg_start_game(room, pid, msg):
+    _require_host(room, pid)
+    if room.status == "playing":
+        raise GameError("Game already in progress")
+    if not room.game:
+        raise GameError("Select a game first")
+    await start_match(room)
+
+
+async def _msg_back_to_lobby(room, pid, msg):
+    _require_host(room, pid)
+    room.status = "lobby"
+    room.engine = None
+    await room.broadcast_room()
+
+
+async def _msg_end_game(room, pid, msg):
+    _require_host(room, pid)
+    room.status = "lobby"
+    room.engine = None
+    await room.broadcast({"type": "event", "message": "Host ended the game"})
+    await room.broadcast_room()
+
+
+async def _msg_kick(room, pid, msg):
+    _require_host(room, pid)
+    if room.status == "playing":
+        raise GameError("Can't remove players mid-game — end the game first")
+    target = msg.get("player_id")
+    if target == pid or target not in room.players:
+        raise GameError("Invalid player")
+    nickname = room.players[target]["nickname"]
+    await room.send_to(target, {"type": "kicked"})
+    ws = room.sockets.pop(target, None)
+    if ws:
+        try:
+            await ws.close()
+        except Exception:
+            pass
+    del room.players[target]
+    room.order.remove(target)
+    await save_room(room)
+    await room.broadcast({"type": "event", "message": f"{nickname} was removed from the room"})
+    await room.broadcast_room()
+
+
+async def _msg_action(room, pid, msg):
+    if room.status != "playing" or not room.engine:
+        raise GameError("No game in progress")
+    events = room.engine.act(pid, msg.get("action") or {})
+    for e in events:
+        await room.broadcast({"type": "event", "message": e})
+    if room.engine.winner:
+        await finalize_match(room)
+    else:
+        await room.send_states()
+
+
+MESSAGE_HANDLERS = {
+    "select_game": _msg_select_game,
+    "start_game": _msg_start_game,
+    "rematch": _msg_start_game,
+    "back_to_lobby": _msg_back_to_lobby,
+    "end_game": _msg_end_game,
+    "kick": _msg_kick,
+    "action": _msg_action,
+}
+
+
 async def handle_message(room, pid, msg):
-    t = msg.get("type")
-    is_host = pid == room.host_id
+    handler = MESSAGE_HANDLERS.get(msg.get("type"))
+    if not handler:
+        return
     try:
-        if t == "select_game":
-            if not is_host:
-                raise GameError("Only the host can select the game")
-            if room.status == "playing":
-                raise GameError("Game already in progress")
-            game = msg.get("game")
-            if game not in GAMES:
-                raise GameError("Unknown game")
-            room.game = game
-            await room.broadcast_room()
-        elif t in ("start_game", "rematch"):
-            if not is_host:
-                raise GameError("Only the host can start the game")
-            if room.status == "playing":
-                raise GameError("Game already in progress")
-            if not room.game:
-                raise GameError("Select a game first")
-            await start_match(room)
-        elif t == "back_to_lobby":
-            if not is_host:
-                raise GameError("Only the host can do that")
-            room.status = "lobby"
-            room.engine = None
-            await room.broadcast_room()
-        elif t == "end_game":
-            if not is_host:
-                raise GameError("Only the host can end the game")
-            room.status = "lobby"
-            room.engine = None
-            await room.broadcast({"type": "event", "message": "Host ended the game"})
-            await room.broadcast_room()
-        elif t == "kick":
-            if not is_host:
-                raise GameError("Only the host can remove players")
-            if room.status == "playing":
-                raise GameError("Can't remove players mid-game — end the game first")
-            target = msg.get("player_id")
-            if target == pid or target not in room.players:
-                raise GameError("Invalid player")
-            nickname = room.players[target]["nickname"]
-            await room.send_to(target, {"type": "kicked"})
-            ws = room.sockets.pop(target, None)
-            if ws:
-                try:
-                    await ws.close()
-                except Exception:
-                    pass
-            del room.players[target]
-            room.order.remove(target)
-            await save_room(room)
-            await room.broadcast({"type": "event", "message": f"{nickname} was removed from the room"})
-            await room.broadcast_room()
-        elif t == "action":
-            if room.status != "playing" or not room.engine:
-                raise GameError("No game in progress")
-            events = room.engine.act(pid, msg.get("action") or {})
-            for e in events:
-                await room.broadcast({"type": "event", "message": e})
-            if room.engine.winner:
-                await finalize_match(room)
-            else:
-                await room.send_states()
+        await handler(room, pid, msg)
     except GameError as e:
         await room.send_to(pid, {"type": "error", "message": str(e)})
 

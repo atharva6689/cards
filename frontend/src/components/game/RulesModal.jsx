@@ -14,10 +14,10 @@ export const RulesContent = ({ game }) => {
       <Section title="Objective"><p>{r.objective}</p></Section>
       <Section title="Setup"><p>{r.setup}</p></Section>
       <Section title="On your turn">
-        <ul className="list-disc pl-5 space-y-1.5">{r.turns.map((t, i) => <li key={i}>{t}</li>)}</ul>
+        <ul className="list-disc pl-5 space-y-1.5">{r.turns.map((t) => <li key={t}>{t}</li>)}</ul>
       </Section>
       <Section title="Special rules">
-        <ul className="list-disc pl-5 space-y-1.5">{r.special.map((t, i) => <li key={i}>{t}</li>)}</ul>
+        <ul className="list-disc pl-5 space-y-1.5">{r.special.map((t) => <li key={t}>{t}</li>)}</ul>
       </Section>
       <Section title="Winning"><p>{r.win}</p></Section>
       <Section title="Scoring"><p>{r.scoring}</p></Section>
@@ -33,12 +33,8 @@ export const RulesModal = ({ game, trigger }) => (
         <DialogTitle className="font-heading font-black text-2xl uppercase tracking-tight">
           {GAMES_META[game].label} <span className="text-zinc-500 text-base">rules</span>
         </DialogTitle>
+        <DialogDescription className="sr-only">How to play {GAMES_META[game].label}</DialogDescription>
       </DialogHeader>
-      <RulesContent game={game} />
-    </DialogContent>
-  </Dialog>
-);
-DialogHeader>
       <RulesContent game={game} />
     </DialogContent>
   </Dialog>

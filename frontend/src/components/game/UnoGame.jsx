@@ -6,6 +6,28 @@ import { RulesModal } from "@/components/game/RulesModal";
 
 const COLORS = ["red", "yellow", "green", "blue"];
 
+const WildColorPicker = ({ onPick, onCancel }) => (
+  <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" data-testid="wild-color-picker">
+    <div className="neo-panel !border-white w-full max-w-xs text-center">
+      <div className="font-heading font-black text-xl uppercase mb-4">Pick a color</div>
+      <div className="grid grid-cols-2 gap-3">
+        {COLORS.map((c) => (
+          <button
+            key={c}
+            data-testid={`uno-color-${c}`}
+            onClick={() => onPick(c)}
+            className="h-16 border-2 border-white font-heading font-black uppercase text-black active:scale-95 transition-transform"
+            style={{ backgroundColor: unoColorHex(c) }}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      <button onClick={onCancel} className="neo-label mt-4 hover:text-white" data-testid="wild-cancel-btn">Cancel</button>
+    </div>
+  </div>
+);
+
 export default function UnoGame({ state, playerId, isHost, send, code }) {
   const [wildCard, setWildCard] = useState(null);
   const myTurn = state.turn === playerId;
@@ -78,7 +100,7 @@ export default function UnoGame({ state, playerId, isHost, send, code }) {
       <div className="flex gap-1 overflow-x-auto pt-3 pb-2 px-1" data-testid="uno-hand">
         {state.hand.map((c, i) => (
           <UnoCard
-            key={i}
+            key={`${c.color}-${c.value}-${i}`}
             card={c}
             testId={`hand-card-${i}`}
             onClick={myTurn && playable(c) ? () => playCard(c) : undefined}
@@ -88,27 +110,7 @@ export default function UnoGame({ state, playerId, isHost, send, code }) {
         ))}
       </div>
 
-      {wildCard && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" data-testid="wild-color-picker">
-          <div className="neo-panel !border-white w-full max-w-xs text-center">
-            <div className="font-heading font-black text-xl uppercase mb-4">Pick a color</div>
-            <div className="grid grid-cols-2 gap-3">
-              {COLORS.map((c) => (
-                <button
-                  key={c}
-                  data-testid={`uno-color-${c}`}
-                  onClick={() => playWild(c)}
-                  className="h-16 border-2 border-white font-heading font-black uppercase text-black active:scale-95 transition-transform"
-                  style={{ backgroundColor: unoColorHex(c) }}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-            <button onClick={() => setWildCard(null)} className="neo-label mt-4 hover:text-white" data-testid="wild-cancel-btn">Cancel</button>
-          </div>
-        </div>
-      )}
+      {wildCard && <WildColorPicker onPick={playWild} onCancel={() => setWildCard(null)} />}
     </div>
   );
 }

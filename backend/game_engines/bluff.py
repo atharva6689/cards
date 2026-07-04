@@ -43,7 +43,7 @@ class BluffGame:
             return self._pass(pid)
         raise GameError("Unknown action")
 
-    def _play(self, pid, action):
+    def _validate_play(self, pid, action):
         cards = [{"suit": c.get("suit"), "rank": int(c.get("rank", 0))}
                  for c in (action.get("cards") or [])]
         rank = int(action.get("rank") or 0)
@@ -58,7 +58,11 @@ class BluffGame:
             if c not in temp:
                 raise GameError("Card not in your hand")
             temp.remove(c)
-        self.hands[pid] = temp
+        return cards, rank, temp
+
+    def _play(self, pid, action):
+        cards, rank, remaining = self._validate_play(pid, action)
+        self.hands[pid] = remaining
         if self.pending_winner and self.pending_winner != pid:
             self.winner = self.pending_winner
             return [f"{self.nick[pid]} played over the claim — {self.nick[self.winner]} wins!"]

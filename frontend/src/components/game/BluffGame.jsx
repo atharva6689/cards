@@ -4,6 +4,58 @@ import { PlayingCard, CardBack, rankName } from "@/components/game/PlayingCard";
 import { PlayersBar, GameHeader } from "@/components/game/PlayersBar";
 import { RulesModal } from "@/components/game/RulesModal";
 
+const RankPicker = ({ rank, setRank }) => (
+  <div>
+    <div className="neo-label mb-1.5">Claim rank</div>
+    <div className="flex gap-1.5 overflow-x-auto pb-1">
+      {Array.from({ length: 13 }, (_, i) => i + 1).map((r) => (
+        <button
+          key={r}
+          data-testid={`rank-chip-${r}`}
+          onClick={() => setRank(r)}
+          className={`shrink-0 w-9 h-9 border-2 font-heading font-black text-sm transition-colors
+            ${rank === r ? "bg-neon text-black border-neon" : "border-zinc-700 text-zinc-300 hover:border-white"}`}
+        >
+          {rankName(r)}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const BluffCenter = ({ state }) => (
+  <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-4">
+    <div className="relative flex items-center justify-center">
+      {state.pile_count > 0 ? (
+        <>
+          <div className="flex -space-x-10">
+            {Array.from({ length: Math.min(state.pile_count, 5) }).map((_, i) => <CardBack key={`back-${i}`} />)}
+          </div>
+          <span className="absolute -bottom-3 bg-black border border-zinc-700 px-2 py-0.5 text-xs font-black" data-testid="pile-count">
+            {state.pile_count} cards
+          </span>
+        </>
+      ) : (
+        <div className="border-2 border-dashed border-zinc-800 w-16 h-24 flex items-center justify-center text-zinc-700 text-xs font-bold uppercase text-center px-1">
+          Empty pile
+        </div>
+      )}
+    </div>
+    {state.last_claim && (
+      <div className="text-center" data-testid="last-claim">
+        <span className="font-heading font-bold text-pink">{state.last_claim.nickname}</span>
+        <span className="text-zinc-300 font-bold"> claims {state.last_claim.count} × {rankName(state.last_claim.rank)}</span>
+      </div>
+    )}
+    {state.pending_winner && (
+      <div className="flex items-center gap-2 border-2 border-pink bg-pink/10 px-3 py-2 text-sm font-bold text-pink" data-testid="pending-winner-banner">
+        <AlertTriangle className="w-4 h-4" />
+        {state.players.find((p) => p.id === state.pending_winner)?.nickname} is out — challenge now or they win!
+      </div>
+    )}
+  </div>
+);
+
 export default function BluffGame({ state, playerId, isHost, send, code }) {
   const [selected, setSelected] = useState([]);
   const [rank, setRank] = useState(null);
@@ -36,54 +88,10 @@ export default function BluffGame({ state, playerId, isHost, send, code }) {
       </GameHeader>
       <PlayersBar players={state.players} turn={state.turn} playerId={playerId} />
 
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-4">
-        <div className="relative flex items-center justify-center">
-          {state.pile_count > 0 ? (
-            <>
-              <div className="flex -space-x-10">
-                {Array.from({ length: Math.min(state.pile_count, 5) }).map((_, i) => <CardBack key={i} />)}
-              </div>
-              <span className="absolute -bottom-3 bg-black border border-zinc-700 px-2 py-0.5 text-xs font-black" data-testid="pile-count">
-                {state.pile_count} cards
-              </span>
-            </>
-          ) : (
-            <div className="border-2 border-dashed border-zinc-800 w-16 h-24 flex items-center justify-center text-zinc-700 text-xs font-bold uppercase text-center px-1">
-              Empty pile
-            </div>
-          )}
-        </div>
-        {state.last_claim && (
-          <div className="text-center" data-testid="last-claim">
-            <span className="font-heading font-bold text-pink">{state.last_claim.nickname}</span>
-            <span className="text-zinc-300 font-bold"> claims {state.last_claim.count} × {rankName(state.last_claim.rank)}</span>
-          </div>
-        )}
-        {state.pending_winner && (
-          <div className="flex items-center gap-2 border-2 border-pink bg-pink/10 px-3 py-2 text-sm font-bold text-pink" data-testid="pending-winner-banner">
-            <AlertTriangle className="w-4 h-4" />
-            {state.players.find((p) => p.id === state.pending_winner)?.nickname} is out — challenge now or they win!
-          </div>
-        )}
-      </div>
+      <BluffCenter state={state} />
 
       {myTurn && !state.current_rank && selected.length > 0 && (
-        <div>
-          <div className="neo-label mb-1.5">Claim rank</div>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {Array.from({ length: 13 }, (_, i) => i + 1).map((r) => (
-              <button
-                key={r}
-                data-testid={`rank-chip-${r}`}
-                onClick={() => setRank(r)}
-                className={`shrink-0 w-9 h-9 border-2 font-heading font-black text-sm transition-colors
-                  ${rank === r ? "bg-neon text-black border-neon" : "border-zinc-700 text-zinc-300 hover:border-white"}`}
-              >
-                {rankName(r)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <RankPicker rank={rank} setRank={setRank} />
       )}
 
       <div className="flex items-center gap-2">

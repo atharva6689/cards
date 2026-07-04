@@ -130,7 +130,10 @@ class UnoGame:
             return events
         if len(self.hands[pid]) == 1:
             events.append(f"UNO! {self.nick[pid]} has one card left!")
-        v = card["value"]
+        self._apply_effect(card["value"], events)
+        return events
+
+    def _apply_effect(self, v, events):
         n = len(self.players)
         if v == "skip":
             events.append(f"{self.nick[self._next_pid()]} was skipped")
@@ -138,9 +141,7 @@ class UnoGame:
         elif v == "reverse":
             self.direction *= -1
             events.append("Direction reversed")
-            if n == 2:
-                pass
-            else:
+            if n > 2:
                 self._step(1)
         elif v == "draw2":
             target = self._next_pid()
@@ -154,7 +155,6 @@ class UnoGame:
             self._step(2)
         else:
             self._step(1)
-        return events
 
     def scores(self):
         pts = {pid: 0 for pid in self.players}

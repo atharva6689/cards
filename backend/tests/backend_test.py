@@ -310,5 +310,98 @@ class TestGameEnd:
         asyncio.run(run())
 
 
+# ----------------------------- FULL MATCH TO GAME_OVER -----------------------------
+
+class TestGameOverFullMatch:
+    """Drive a Bluff 2-player match to completion and verify game_over payload,
+    history persistence, and rematch flow."""
+
+    def test_bluff_full_match_and_rematch(self):
+        async def run():
+            code, hid, gid, wa, wb = await _setup_two_players(nick_a="TEST_WA", nick_b="TEST_WB")
+            sa, sb = await _start_game(code, hid, gid, wa, wb, "bluff")
+
+            # Map ws -> hand state, updated each iteration
+            hands = {hid: sa["hand"], gid: sb["hand"]}
+            ws_map = {hid: wa, gid: wb}
+            turn = sa["turn"]
+
+            game_over = None
+            max_iters = 120
+            for _ in range(max_iters):
+                active_ws = ws_map[turn]
+                other_ws = ws_map[gid if turn == hid else hid]
+                active_hand = hands[turn]
+
+                if not active_hand:
+                    # Shouldn't happen; safety
+                    break
+
+                # Active plays one card truthfully
+                card = active_hand[0]
+                await active_ws.send(json.dumps({
+                    "type": "action",
+                    "action": {"type": "play", "cards": [card], "rank": card["rank"]},
+                }))
+
+                # If this play empties active's hand, other should challenge -> active wins
+                will_be_empty = len(active_hand) == 1
+
+                # Collect state or game_over broadcast
+                if will_be_empty:
+                    # Wait for state on the other ws (turn now shifted), then challenge
+                    st_other = await _recv_until(other_ws, lambda m: m.get("type") == "state", timeout=5)
+                    # Now other challenges
+                    await other_ws.send(json.dumps({"type": "action", "action": {"type": "challenge"}}))
+                    go = await _recv_until(active_ws, lambda m: m.get("type") == "game_over", timeout=5)
+                    game_over = go
+                    break
+
+                # Otherwise: capture messages from BOTH sides to detect errors
+                # Wait for state or error from active
+                msg_active = await _recv_until(active_ws, lambda m: m.get("type") in ("state", "error", "game_over"), timeout=5)
+                if msg_active.get("type") == "error":
+                    raise AssertionError(f"Active received error after play: {msg_active}")
+                # And from other side
+                st_other = await _recv_until(other_ws, lambda m: m.get("type") in ("state", "error"), timeout=5)
+                assert st_other.get("type") == "state", f"unexpected: {st_other}"
+                # Send pass from other
+                await other_ws.send(json.dumps({"type": "action", "action": {"type": "pass"}}))
+                # After pass, pile discarded, active becomes leader again
+                # Collect states on both to update hands & turn
+                st_active_new = await _recv_until(active_ws, lambda m: m.get("type") in ("state", "error"), timeout=5)
+                assert st_active_new.get("type") == "state", f"unexpected: {st_active_new}"
+                hands[turn] = st_active_new["state"]["hand"]
+                # other's hand stays the same (pass doesn't change it)
+                # Confirm turn came back to active
+                turn = st_active_new["state"]["turn"]
+                # drain
+                await _drain(active_ws, 0.1); await _drain(other_ws, 0.1)
+
+            assert game_over is not None, "Match did not complete to game_over within iteration budget"
+            assert game_over["type"] == "game_over"
+            assert game_over["game"] == "bluff"
+            assert "winner" in game_over and "id" in game_over["winner"]
+            assert isinstance(game_over["scores"], list) and len(game_over["scores"]) == 2
+            assert isinstance(game_over["leaderboard"], list)
+
+            # History endpoint should now include this match
+            await asyncio.sleep(0.5)
+            hist = requests.get(f"{BASE_URL}/api/rooms/{code}/history").json()
+            assert isinstance(hist, list) and len(hist) >= 1
+            assert hist[0]["game"] == "bluff"
+            assert hist[0]["winner"]["id"] == game_over["winner"]["id"]
+
+            # Rematch: host sends 'rematch' -> should start a new game (same game)
+            await _drain(wa, 0.3); await _drain(wb, 0.3)
+            await wa.send(json.dumps({"type": "rematch"}))
+            new_state = await _recv_until(wa, lambda m: m.get("type") == "state", timeout=5)
+            assert new_state["state"]["game"] == "bluff"
+            assert len(new_state["state"]["hand"]) > 0
+
+            await wa.close(); await wb.close()
+        asyncio.run(run())
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v", "--tb=short"])
