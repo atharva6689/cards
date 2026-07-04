@@ -1,34 +1,35 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.neo-btn {
+    @apply inline-flex items-center justify-center gap-2 bg-neon text-black font-heading font-black uppercase tracking-wider rounded-none border-2 border-neon px-6 py-3 shadow-[4px_4px_0px_#ffffff] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#ffffff] active:translate-y-0.5 active:shadow-none disabled:opacity-40 disabled:pointer-events-none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.neo-btn-pink {
+    @apply inline-flex items-center justify-center gap-2 bg-pink text-black font-heading font-black uppercase tracking-wider rounded-none border-2 border-pink px-6 py-3 shadow-[4px_4px_0px_#ffffff] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#ffffff] active:translate-y-0.5 active:shadow-none disabled:opacity-40 disabled:pointer-events-none;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.neo-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 bg-transparent text-white font-heading font-bold uppercase tracking-wider rounded-none border-2 border-white px-5 py-2.5 shadow-[4px_4px_0px_#EC4899] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#EC4899] active:translate-y-0.5 active:shadow-none disabled:opacity-40 disabled:pointer-events-none;
 }
 
-.App-link {
-    color: #61dafb;
+.neo-input {
+    @apply w-full bg-surface border-2 border-zinc-800 rounded-none px-4 py-3.5 text-white font-bold text-lg placeholder:text-zinc-600 placeholder:font-medium focus:border-neon focus:outline-none focus:ring-0 transition-colors;
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.neo-panel {
+    @apply bg-surface border-2 border-zinc-800 p-5;
+}
+
+.neo-label {
+    @apply text-xs font-bold uppercase tracking-[0.2em] text-zinc-500;
+}
+
+.turn-glow {
+    box-shadow: 0 0 14px rgba(34, 197, 94, 0.7);
+}
+
+@keyframes pulse-ring {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+.turn-active {
+    animation: pulse-ring 1.4s ease-in-out infinite;
 }
