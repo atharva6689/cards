@@ -1,0 +1,117 @@
+{
+  "project_name": "Invite-Only Multiplayer Card Games Web App",
+  "theme": "dark",
+  "archetype": "7 (Electric & Neon) combined with Gen-Z Neo-Brutalism",
+  "core_principles": [
+    "High contrast, deep void black backgrounds with vibrant neon accents.",
+    "Mobile-first, touch-friendly interactions with swipeable elements and oversized tap targets.",
+    "Anti-design / Neo-Brutalism elements: sharp edges, solid 1px bright borders, hard block shadows (no blur) for interactive elements.",
+    "Instant microinteractions to keep the fast-paced, competitive vibe alive.",
+    "Card-table focus: uncluttered UI during gameplay, emphasizing the cards, turn indicators, and real-time multiplayer presence."
+  ],
+  "colors": {
+    "background": {
+      "base": "#050505",
+      "surface": "#121212",
+      "surface_elevated": "#1A1A1A"
+    },
+    "brand": {
+      "primary": "#22C55E", 
+      "secondary": "#EC4899", 
+      "accent": "#EAB308"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "disabled": "#52525B"
+    },
+    "borders": {
+      "default": "#27272A",
+      "focus": "#22C55E",
+      "active": "#EC4899"
+    },
+    "game_specific": {
+      "uno_red": "#EF4444",
+      "uno_blue": "#3B82F6",
+      "uno_green": "#22C55E",
+      "uno_yellow": "#EAB308"
+    }
+  },
+  "typography": {
+    "heading_font": "Outfit",
+    "body_font": "Manrope",
+    "rules": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter text-white",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white",
+      "h3": "text-xl sm:text-2xl font-bold tracking-tight text-white",
+      "body": "text-base font-medium leading-relaxed text-gray-300",
+      "labels": "text-xs font-bold uppercase tracking-[0.2em] text-gray-400"
+    }
+  },
+  "spacing_and_layout": {
+    "container": "w-full max-w-md mx-auto h-screen flex flex-col relative overflow-hidden (Mobile App feel)",
+    "padding": "Generous spacing. Use p-6 or p-8 for containers and modals.",
+    "grid": {
+      "home": "Bento Grid Mode A (Asymmetrical block layouts for Join/Create actions).",
+      "game_table": "CSS Grid / Flexbox for absolute positioning of player hands (bottom), opponents (top/sides), and play pile (center)."
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-black font-black uppercase tracking-wider rounded-none border-2 border-primary shadow-[4px_4px_0px_#FFFFFF] hover:-translate-y-1 hover:shadow-[6px_6px_0px_#FFFFFF] transition-all active:translate-y-1 active:shadow-none",
+      "secondary": "bg-transparent text-white font-bold rounded-none border-2 border-white shadow-[4px_4px_0px_#EC4899] hover:-translate-y-1 hover:shadow-[6px_6px_0px_#EC4899] transition-all active:translate-y-1 active:shadow-none"
+    },
+    "inputs": {
+      "default": "bg-surface border-2 border-borders-default rounded-none px-4 py-4 text-white font-bold text-lg focus:border-primary focus:ring-0 focus:outline-none transition-colors"
+    },
+    "cards": {
+      "playing_card": "w-20 h-28 sm:w-24 sm:h-36 bg-white rounded-lg shadow-md border border-gray-200 flex flex-col justify-between p-2 text-black font-bold relative select-none",
+      "card_back": "w-20 h-28 sm:w-24 sm:h-36 bg-surface border-2 border-primary rounded-lg flex items-center justify-center bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,#22C55E_10px,#22C55E_12px)]",
+      "hand_fan": "flex -space-x-8 sm:-space-x-10 justify-center items-end h-32 sm:h-40 overflow-visible",
+      "card_hover": "hover:-translate-y-6 transition-transform cursor-pointer hover:z-10"
+    },
+    "toasts": {
+      "style": "bg-surface border-2 border-secondary text-white font-bold rounded-none shadow-[4px_4px_0px_#EC4899]"
+    },
+    "turn_indicator": {
+      "active": "ring-2 ring-primary ring-offset-4 ring-offset-background animate-pulse shadow-[0_0_15px_#22C55E]"
+    }
+  },
+  "motion_and_interactions": {
+    "page_transitions": "Framer Motion slide-up and fade-in for new screens.",
+    "card_play": "Framer Motion `layoutId` to seamlessly animate card moving from player hand to the center pile.",
+    "turn_change": "Subtle scale pop on the avatar whose turn it just became.",
+    "bluff_challenge": "Screen shake effect or sudden flash of secondary color (#EC4899) when a bluff is called."
+  },
+  "icons_and_assets": {
+    "library": "@phosphor-icons/react",
+    "usage": "Bold/Duotone weights for thick, readable icons matching the typography.",
+    "media": [
+      {
+        "url": "https://images.unsplash.com/photo-1546443046-ed1ce6ffd1ab?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzV8MHwxfHNlYXJjaHwxfHxmcmllbmRzJTIwcGxheWluZyUyMGdhbWVzJTIwbGF0ZSUyMG5pZ2h0JTIwbmVvbnxlbnwwfHx8fDE3ODMxOTg2OTF8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Red and white Game On LED signage",
+        "category": "home_ambient_background"
+      },
+      {
+        "url": "https://images.pexels.com/photos/8762294/pexels-photo-8762294.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Smiling man playing a card game indoors with vibrant neon lighting",
+        "category": "lobby_illustration"
+      }
+    ]
+  },
+  "accessibility": {
+    "contrast": "Ensure pure black background contrasts well with neon accents. Text must be white or light gray.",
+    "focus_states": "All focusable elements must have `focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-black`.",
+    "motion": "Respect `prefers-reduced-motion` for screen shakes and high-intensity animations."
+  },
+  "instructions_to_main_agent": [
+    "Install required dependencies: framer-motion, @phosphor-icons/react, sonner, clsx, tailwind-merge.",
+    "Use Shadcn UI components but severely strip their default styles to match the Neo-Brutalism rules (remove soft rounded corners, add hard shadows, thick borders).",
+    "The app is mobile-first. Ensure the game table (Sevens, Bluff, UNO) fits completely within a mobile viewport (100dvh) without scrolling. Use absolute positioning for the game board center and player zones.",
+    "Implement the 'hand fan' using Framer Motion so cards fan out in a semi-circle or overlap cleanly at the bottom of the screen.",
+    "Add `data-testid` to EVERY interactive element (buttons, cards in hand, lobby toggles) for robust testing.",
+    "Ensure game state updates (like UNO last-card alerts or Bluff challenge outcomes) use Sonner toasts with the custom neon-border styling.",
+    "Do NOT use HTML `<select>` or standard `<input type=\"date\">`. Use custom Shadcn dropdowns. For game selection in lobby, use large interactive cards (Bento grid style) instead of a dropdown.",
+    "Strictly follow the color palette. No purple or teal."
+  ]
+}
