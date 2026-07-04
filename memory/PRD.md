@@ -17,8 +17,7 @@ Web app for small private friend groups (up to 10 players) to play card games on
 - Player identity: uuid player_id from create/join, stored client-side in localStorage `cardz_room_{CODE}`; reconnect supported.
 - Game engines in `/app/backend/game_engines/`: `sevens.py`, `bluff.py`, `uno.py` — common interface: `act(pid, action) -> events`, `view(pid)` (sanitized per player), `scores()`, `winner`.
 
-## Implemented (June 2026 — MVP, tested 100% pass iteration_1)
-- Room create/join with 6-char invite code, copy code + invite link, max 10 players
+## Implemented (June 2026 — MVP, tested 100% pass iteration_1)- Room create/join with 6-char invite code, copy code + invite link, max 10 players
 - Real-time lobby: presence (online/offline), host crown, kick (lobby only), game selection cards, start (min 2 online)
 - Sevens: 7H starter, adjacency validation, validated pass, scoring by remaining pips
 - Bluff Master: 1–4 card claims, same-rank rounds, challenge with reveal, pile pickup, pass-around pile burn, final-challenge win rule, scoring by opponents' remaining cards
@@ -29,8 +28,14 @@ Web app for small private friend groups (up to 10 players) to play card games on
 - Host controls: select game, start, rematch, end game mid-match, kick
 - data-testids on all interactive elements
 
-## Backlog / Next Tasks
-- P1: Room state restore of in-progress games after backend restart (engines are in-memory)
+## Code Quality Pass (June 2026 — regression tested, 18/18 pass iteration_2)
+- Fixed corrupted JSX in RulesModal.jsx (build blocker) + added DialogDescription (a11y)
+- server.py handle_message refactored to MESSAGE_HANDLERS dispatch table; room codes via `secrets`
+- Engine refactors: sevens `_play/_pass/_place`, bluff `_validate_play`, uno `_apply_effect`
+- Frontend: extracted Lobby subcomponents (InvitePanel/PlayerList/GamePicker/StatsPanels), Bluff RankPicker/BluffCenter, Uno WildColorPicker; stable list keys; eslint-disable notes on intentional hook deps
+- Note: `is None` flags and use-toast.js (shadcn template) were false positives — left as-is
+
+## Backlog / Next Tasks- P1: Room state restore of in-progress games after backend restart (engines are in-memory)
 - P1: Reassign host if host permanently leaves
 - P2: Turn timers / auto-skip inactive players mid-game
 - P2: Card play animations (framer-motion layoutId), sound effects
