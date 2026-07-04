@@ -173,5 +173,6 @@ class UnoGame:
             "color": self.color,
             "direction": self.direction,
             "draw_count": len(self.draw_pile),
+            "discard_count": len(self.discard),
             "pending": self.pending and self.players[self.turn] == pid,
         }

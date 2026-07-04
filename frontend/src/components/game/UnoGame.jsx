@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen, RotateCw, RotateCcw } from "lucide-react";
+import { motion } from "framer-motion";
 import { UnoCard, unoColorHex } from "@/components/game/UnoCard";
 import { PlayersBar, GameHeader } from "@/components/game/PlayersBar";
 import { RulesModal } from "@/components/game/RulesModal";
@@ -67,7 +68,14 @@ export default function UnoGame({ state, playerId, isHost, send, code }) {
           />
         </div>
         <div className="flex items-center gap-6">
-          <UnoCard card={state.top_card} size="lg" testId="uno-top-card" />
+          <motion.div
+            key={`top-${state.discard_count}`}
+            initial={{ scale: 0.4, rotate: -14, y: -24, opacity: 0 }}
+            animate={{ scale: 1, rotate: 0, y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 380, damping: 24 }}
+          >
+            <UnoCard card={state.top_card} size="lg" testId="uno-top-card" />
+          </motion.div>
           <button
             data-testid="uno-draw-btn"
             onClick={() => send({ type: "action", action: { type: "draw" } })}
@@ -99,14 +107,21 @@ export default function UnoGame({ state, playerId, isHost, send, code }) {
 
       <div className="flex gap-1 overflow-x-auto pt-3 pb-2 px-1" data-testid="uno-hand">
         {state.hand.map((c, i) => (
-          <UnoCard
+          <motion.div
             key={`${c.color}-${c.value}-${i}`}
-            card={c}
-            testId={`hand-card-${i}`}
-            onClick={myTurn && playable(c) ? () => playCard(c) : undefined}
-            playable={myTurn && playable(c)}
-            dim={myTurn && !playable(c)}
-          />
+            layout
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.2 }}
+          >
+            <UnoCard
+              card={c}
+              testId={`hand-card-${i}`}
+              onClick={myTurn && playable(c) ? () => playCard(c) : undefined}
+              playable={myTurn && playable(c)}
+              dim={myTurn && !playable(c)}
+            />
+          </motion.div>
         ))}
       </div>
 

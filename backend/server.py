@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone
 
-from game_engines import create_engine, GameError, GAMES
+from game_engines import create_engine, serialize_engine, restore_engine, GameError, GAMES
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -104,6 +104,10 @@ async def save_room(room):
         "host_id": room.host_id,
         "players": [{"id": pid, "nickname": room.players[pid]["nickname"]} for pid in room.order],
         "cumulative": room.cumulative,
+        "status": room.status,
+        "game": room.game,
+        "engine": serialize_engine(room.engine) if room.engine else None,
+        "last_result": room.last_result,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.rooms.update_one({"code": room.code}, {"$set": doc}, upsert=True)
@@ -120,6 +124,14 @@ async def get_room(code):
     for p in doc.get("players", []):
         room.add_player(p["id"], p["nickname"])
     room.cumulative = doc.get("cumulative", {})
+    room.game = doc.get("game")
+    room.last_result = doc.get("last_result")
+    status = doc.get("status", "lobby")
+    if status == "playing" and doc.get("engine"):
+        room.engine = restore_engine(doc["engine"])
+        room.status = "playing"
+    elif status == "finished" and room.last_result:
+        room.status = "finished"
     ROOMS[code] = room
     return room
 
@@ -212,6 +224,7 @@ async def start_match(room):
     room.engine = create_engine(room.game, participants)
     room.status = "playing"
     room.last_result = None
+    await save_room(room)
     await room.broadcast_room()
     await room.broadcast({"type": "event", "message": f"{meta['label']} started!"})
     await room.send_states()
@@ -264,6 +277,7 @@ async def _msg_select_game(room, pid, msg):
     if game not in GAMES:
         raise GameError("Unknown game")
     room.game = game
+    await save_room(room)
     await room.broadcast_room()
 
 
@@ -280,6 +294,7 @@ async def _msg_back_to_lobby(room, pid, msg):
     _require_host(room, pid)
     room.status = "lobby"
     room.engine = None
+    await save_room(room)
     await room.broadcast_room()
 
 
@@ -287,6 +302,7 @@ async def _msg_end_game(room, pid, msg):
     _require_host(room, pid)
     room.status = "lobby"
     room.engine = None
+    await save_room(room)
     await room.broadcast({"type": "event", "message": "Host ended the game"})
     await room.broadcast_room()
 
@@ -322,6 +338,7 @@ async def _msg_action(room, pid, msg):
     if room.engine.winner:
         await finalize_match(room)
     else:
+        await save_room(room)
         await room.send_states()
 
 

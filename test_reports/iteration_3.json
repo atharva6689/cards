@@ -1,0 +1,35 @@
+{
+  "summary": "Iteration 3 tests the 3 new deliverables: (1) game-state restore across backend restart, (2) Sevens vertical suit-column board with z-stacked cards, (3) animation-wrapper regression (motion.div hand cards still clickable, UNO discard_count present, Bluff pile still works). Added a new /app/backend/tests/test_restore.py with 2 tests: TestRestoreSevensPlaying (start Sevens, capture hands, sudo supervisorctl restart backend + poll /api/, reconnect both WS, assert 'room' status='playing', assert both hands identical byte-for-byte to pre-restart snapshot, assert turn preserved, then play the 7H to prove engine still functions -> layout['H']==[7,7]) and TestRestoreFinishedState (drive full Bluff 2-player match to game_over via play+pass+challenge loop, restart backend, GET /api/rooms/{code} -> status=='finished', reconnect WS -> receive room msg with status=='finished' and game_over payload replayed with same winner/game). Both restore tests pass (2/2). Full regression re-ran the existing backend_test.py -> 18/18 pass. Frontend E2E with 2 browser contexts: created room + joined, started Sevens, played 10 cards via [data-testid^='hand-card-'] clicks -> board rendered 4 vertical suit columns (sevens-row-H/D/C/S all have class 'flex flex-col'), board-card-H7 present with 22C55E green border and text '7♥', un-opened suits (D/C/S) show dashed '7' placeholder, hearts column visibly stacked vertically from 2♥ to J♥ with each rank label visible (z-index stacking works). Then transitioned to UNO in the same room, UNO started on both clients, active-side draw button clickable and processed -> proves motion wrapper on top card doesn't block interaction. All animation wrappers are non-blocking.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Sevens in-game top toast", "issues": ["The pink 'Guest played J♥' toast overlays part of the D-suit column header area briefly (see /app/test_reports/sevens_vertical.png). Purely transient / cosmetic; not blocking any interaction. Consider positioning toast below GameHeader or shortening duration."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_restore.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "serialize_engine/restore_engine in game_engines/__init__.py use plain __dict__ round-trip via cls.__new__(cls). This works today because all engine instance attributes are JSON-safe (dicts/lists/ints/strings) — no datetime, no sets, no tuples-as-keys. If a future engine adds a tuple-keyed dict or a set (e.g. discard pile as set), the Mongo BSON encode will fail silently or restore will corrupt. Suggest adding an explicit .to_dict()/.from_dict() per engine long term.",
+  "save_room persists on every action (server.py:341) which is correct for durability but writes engine snapshot ~O(actions). For very long UNO games this is fine (small state) but consider debouncing or writing only on state-changing actions if you scale.",
+  "ws_endpoint (server.py:377-381) sends 'state' unconditionally when room.engine exists — including after room.status=='finished'. Currently harmless because engine is only present for 'playing'; but the guard 'if room.engine' would also match a stale engine on a finished room if code changes elsewhere. Explicitly gate on room.status=='playing' for the state message for safety.",
+  "SevensGame.jsx BoardCard uses inline style zIndex={z} where z is derived from render index — cards later in the column overlap earlier ones, meaning HIGH ranks visually sit on top of LOW ranks for one-directional growth (2..J stack downward, J on top). This matches the screenshot. Good.",
+  "GameHeader/toast z-index: the toast currently sits over the top of the play area near suit columns — acceptable but consider stacking context to keep it above only the header."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_restore.py (NEW - 2 tests covering playing-state and finished-state restore across supervisorctl restart)"
+  ],
+  "success_rate": { "backend": "100% (18/18 legacy + 2/2 restore)", "frontend": "100% for tested Sevens vertical board + UNO click regression" },
+  "test_credentials": "None (nickname-only, no auth)",
+  "seed_data_creation": "Dynamic TEST_-prefixed rooms; ephemeral.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Restore tests use sudo supervisorctl restart backend then poll GET /api/ for readiness (up to 15s) before reconnecting WS. Because pytest.ini enforces -n 2 --dist loadscope, run restore file serially with `-n 0` when running standalone: `python -m pytest backend/tests/test_restore.py -v -n 0`. Full suite command remains `python -m pytest backend/tests/ --junitxml=/app/test_reports/pytest/pytest_results.xml`. Sevens hand cards use data-testid='hand-card-{index}' (index-based, not suit-rank based) — to find a specific card by suit/rank, scan the elements' class attribute for '22C55E' (green border = playable) or read the inner text. Board cards use data-testid='board-card-{suit}{rank}' e.g. board-card-H7. Suit columns: data-testid='sevens-row-{H|D|C|S}'.",
+  "rca of the issue": "N/A - no defects detected. Restore feature and Sevens vertical board both function as specified."
+}

@@ -7,7 +7,7 @@ export const PlayingCard = ({ card, size = "md", onClick, playable, selected, di
   const red = SUIT_RED[card.suit];
   const sizes = {
     xs: "w-6 h-9 text-[9px] rounded",
-    sm: "w-9 h-13 text-xs rounded",
+    sm: "w-9 h-12 text-xs rounded",
     md: "w-12 h-[68px] sm:w-14 sm:h-20 text-sm sm:text-base rounded-md",
   };
   return (
@@ -29,7 +29,7 @@ export const PlayingCard = ({ card, size = "md", onClick, playable, selected, di
 };
 
 export const CardBack = ({ size = "md" }) => {
-  const sizes = { xs: "w-6 h-9 rounded", sm: "w-9 h-13 rounded", md: "w-12 h-[68px] sm:w-14 sm:h-20 rounded-md" };
+  const sizes = { xs: "w-6 h-9 rounded", sm: "w-9 h-12 rounded", md: "w-12 h-[68px] sm:w-14 sm:h-20 rounded-md" };
   return (
     <div className={`${sizes[size]} shrink-0 bg-surface border-2 border-neon bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,rgba(34,197,94,0.35)_6px,rgba(34,197,94,0.35)_8px)]`} />
   );

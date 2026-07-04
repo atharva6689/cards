@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookOpen, AlertTriangle } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { PlayingCard, CardBack, rankName } from "@/components/game/PlayingCard";
 import { PlayersBar, GameHeader } from "@/components/game/PlayersBar";
 import { RulesModal } from "@/components/game/RulesModal";
@@ -28,9 +29,15 @@ const BluffCenter = ({ state }) => (
     <div className="relative flex items-center justify-center">
       {state.pile_count > 0 ? (
         <>
-          <div className="flex -space-x-10">
+          <motion.div
+            key={state.pile_count}
+            initial={{ scale: 0.8, y: -10, opacity: 0.4 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 320, damping: 22 }}
+            className="flex -space-x-10"
+          >
             {Array.from({ length: Math.min(state.pile_count, 5) }).map((_, i) => <CardBack key={`back-${i}`} />)}
-          </div>
+          </motion.div>
           <span className="absolute -bottom-3 bg-black border border-zinc-700 px-2 py-0.5 text-xs font-black" data-testid="pile-count">
             {state.pile_count} cards
           </span>
@@ -129,15 +136,25 @@ export default function BluffGame({ state, playerId, isHost, send, code }) {
       </div>
 
       <div className="flex gap-1 overflow-x-auto pt-3 pb-2 px-1" data-testid="bluff-hand">
-        {state.hand.map((c, i) => (
-          <PlayingCard
-            key={`${c.suit}${c.rank}`}
-            card={c}
-            testId={`hand-card-${i}`}
-            onClick={myTurn ? () => toggleCard(c) : undefined}
-            selected={!!selected.find((s) => s.suit === c.suit && s.rank === c.rank)}
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {state.hand.map((c, i) => (
+            <motion.div
+              key={`${c.suit}${c.rank}`}
+              layout
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -48, opacity: 0, scale: 0.5 }}
+              transition={{ duration: 0.2 }}
+            >
+              <PlayingCard
+                card={c}
+                testId={`hand-card-${i}`}
+                onClick={myTurn ? () => toggleCard(c) : undefined}
+                selected={!!selected.find((s) => s.suit === c.suit && s.rank === c.rank)}
+              />
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </div>
   );
