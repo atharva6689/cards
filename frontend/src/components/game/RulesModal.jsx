@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { RULES, GAMES_META } from "@/data/rules";
 
 export const RulesContent = ({ game }) => {
@@ -34,6 +34,11 @@ export const RulesModal = ({ game, trigger }) => (
           {GAMES_META[game].label} <span className="text-zinc-500 text-base">rules</span>
         </DialogTitle>
       </DialogHeader>
+      <RulesContent game={game} />
+    </DialogContent>
+  </Dialog>
+);
+DialogHeader>
       <RulesContent game={game} />
     </DialogContent>
   </Dialog>
