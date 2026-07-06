@@ -54,16 +54,40 @@ class UnoGame:
         self.direction = 1
         self.turn = 0
         self.pending = False
+        self.finished = []
+        self.eliminated = []
         self.winner = None
+
+    def _is_active(self, pid):
+        return pid not in self.finished and pid not in self.eliminated
+
+    def _active_count(self):
+        return sum(1 for pid in self.players if self._is_active(pid))
 
     def playable(self, card):
         return card["color"] == "wild" or card["color"] == self.color or card["value"] == self.value
 
     def _step(self, k=1):
-        self.turn = (self.turn + self.direction * k) % len(self.players)
+        n = len(self.players)
+        i = self.turn
+        steps = 0
+        for _ in range(n * 2):
+            i = (i + self.direction) % n
+            if self._is_active(self.players[i]):
+                steps += 1
+                if steps >= k:
+                    self.turn = i
+                    return
+        self.turn = i
 
     def _next_pid(self):
-        return self.players[(self.turn + self.direction) % len(self.players)]
+        n = len(self.players)
+        i = self.turn
+        for _ in range(n):
+            i = (i + self.direction) % n
+            if self._is_active(self.players[i]):
+                return self.players[i]
+        return self.players[self.turn]
 
     def _draw_cards(self, pid, n):
         drawn = []
@@ -78,6 +102,19 @@ class UnoGame:
             drawn.append(self.draw_pile.pop())
         self.hands[pid].extend(drawn)
         return drawn
+
+    def _check_game_over(self, events):
+        if self._active_count() <= 1:
+            if self.finished:
+                self.winner = self.finished[0]
+            else:
+                remaining = [p for p in self.players if self._is_active(p)]
+                if remaining:
+                    self.winner = remaining[0]
+            if self.winner:
+                events.append(f"Game over — {self.nick[self.winner]} wins!")
+            return True
+        return False
 
     def act(self, pid, action):
         if self.winner:
@@ -125,8 +162,11 @@ class UnoGame:
         events = [f"{self.nick[pid]} played {uno_label(card)}"
                   + (f" → {chosen}" if chosen else "")]
         if not self.hands[pid]:
-            self.winner = pid
-            events.append(f"{self.nick[pid]} wins the round!")
+            self.finished.append(pid)
+            events.append(f"{self.nick[pid]} finished #{len(self.finished)}!")
+            if self._check_game_over(events):
+                return events
+            self._apply_effect(card["value"], events)
             return events
         if len(self.hands[pid]) == 1:
             events.append(f"UNO! {self.nick[pid]} has one card left!")
@@ -134,14 +174,14 @@ class UnoGame:
         return events
 
     def _apply_effect(self, v, events):
-        n = len(self.players)
+        active_n = self._active_count()
         if v == "skip":
             events.append(f"{self.nick[self._next_pid()]} was skipped")
             self._step(2)
         elif v == "reverse":
             self.direction *= -1
             events.append("Direction reversed")
-            if n > 2:
+            if active_n > 2:
                 self._step(1)
         elif v == "draw2":
             target = self._next_pid()
@@ -156,10 +196,29 @@ class UnoGame:
         else:
             self._step(1)
 
+    def eliminate(self, pid):
+        if pid not in self.players or not self._is_active(pid):
+            return []
+        self.eliminated.append(pid)
+        self.hands[pid] = []
+        events = [f"{self.nick[pid]} was removed from the game"]
+        was_their_turn = self.players[self.turn] == pid
+        if was_their_turn:
+            self.pending = False
+        if self._check_game_over(events):
+            return events
+        if was_their_turn:
+            self._step(1)
+        return events
+
     def scores(self):
         pts = {pid: 0 for pid in self.players}
-        pts[self.winner] = sum(card_points(c) for pid in self.players if pid != self.winner
-                               for c in self.hands[pid])
+        if self.winner:
+            pts[self.winner] = sum(
+                card_points(c) for pid in self.players
+                if pid != self.winner and pid not in self.eliminated
+                for c in self.hands[pid]
+            )
         return pts
 
     def view(self, pid):
@@ -167,7 +226,9 @@ class UnoGame:
             "game": "uno",
             "hand": self.hands.get(pid, []),
             "turn": None if self.winner else self.players[self.turn],
-            "players": [{"id": p, "nickname": self.nick[p], "cards": len(self.hands[p])}
+            "players": [{"id": p, "nickname": self.nick[p], "cards": len(self.hands[p]),
+                         "finished": p in self.finished, "eliminated": p in self.eliminated,
+                         "rank": (self.finished.index(p) + 1) if p in self.finished else None}
                         for p in self.players],
             "top_card": self.discard[-1],
             "color": self.color,

@@ -48,7 +48,7 @@ function RoomInner({ code, playerId, navigate }) {
   return (
     <div className="min-h-[100dvh]">
       {inGame ? (
-        <GameComp state={gameState} playerId={playerId} isHost={isHost} send={send} code={code} />
+        <GameComp state={gameState} playerId={playerId} isHost={isHost} hostId={room.host_id} send={send} code={code} />
       ) : (
         <Lobby room={room} playerId={playerId} isHost={isHost} send={send} code={code} />
       )}

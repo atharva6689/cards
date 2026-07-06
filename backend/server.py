@@ -309,12 +309,17 @@ async def _msg_end_game(room, pid, msg):
 
 async def _msg_kick(room, pid, msg):
     _require_host(room, pid)
-    if room.status == "playing":
-        raise GameError("Can't remove players mid-game — end the game first")
     target = msg.get("player_id")
     if target == pid or target not in room.players:
         raise GameError("Invalid player")
     nickname = room.players[target]["nickname"]
+
+    # Mid-game: mark as eliminated in the engine so turn order skips them
+    if room.status == "playing" and room.engine:
+        for e in room.engine.eliminate(target):
+            await room.broadcast({"type": "event", "message": e})
+
+    # Sever connection first so client sees kick banner
     await room.send_to(target, {"type": "kicked"})
     ws = room.sockets.pop(target, None)
     if ws:
@@ -324,9 +329,16 @@ async def _msg_kick(room, pid, msg):
             pass
     del room.players[target]
     room.order.remove(target)
+
+    # If elimination triggered game end, finalize; otherwise just broadcast
+    if room.status == "playing" and room.engine and room.engine.winner:
+        await finalize_match(room)
+        return
     await save_room(room)
     await room.broadcast({"type": "event", "message": f"{nickname} was removed from the room"})
     await room.broadcast_room()
+    if room.status == "playing" and room.engine:
+        await room.send_states()
 
 
 async def _msg_action(room, pid, msg):

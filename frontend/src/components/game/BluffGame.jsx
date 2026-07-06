@@ -2,7 +2,7 @@ import { useState } from "react";
 import { BookOpen, AlertTriangle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PlayingCard, CardBack, rankName } from "@/components/game/PlayingCard";
-import { PlayersBar, GameHeader } from "@/components/game/PlayersBar";
+import { PlayerRoster, GameHeader } from "@/components/game/PlayersBar";
 import { RulesModal } from "@/components/game/RulesModal";
 
 const RankPicker = ({ rank, setRank }) => (
@@ -57,13 +57,13 @@ const BluffCenter = ({ state }) => (
     {state.pending_winner && (
       <div className="flex items-center gap-2 border-2 border-pink bg-pink/10 px-3 py-2 text-sm font-bold text-pink" data-testid="pending-winner-banner">
         <AlertTriangle className="w-4 h-4" />
-        {state.players.find((p) => p.id === state.pending_winner)?.nickname} is out — challenge now or they win!
+        {state.players.find((p) => p.id === state.pending_winner)?.nickname} is out — challenge now or they finish!
       </div>
     )}
   </div>
 );
 
-export default function BluffGame({ state, playerId, isHost, send, code }) {
+export default function BluffGame({ state, playerId, isHost, hostId, send, code }) {
   const [selected, setSelected] = useState([]);
   const [rank, setRank] = useState(null);
   const myTurn = state.turn === playerId;
@@ -87,74 +87,86 @@ export default function BluffGame({ state, playerId, isHost, send, code }) {
   };
 
   return (
-    <div className="h-[100dvh] flex flex-col max-w-2xl mx-auto px-4 py-4 gap-3" data-testid="bluff-game">
+    <div className="h-[100dvh] flex flex-col max-w-5xl mx-auto px-3 sm:px-4 py-4 gap-3" data-testid="bluff-game">
       <GameHeader title="Bluff Master" code={code} isHost={isHost} send={send}>
         <RulesModal game="bluff" trigger={
           <button data-testid="ingame-rules-btn" className="text-zinc-500 hover:text-white border-2 border-zinc-800 p-1.5 transition-colors"><BookOpen className="w-4 h-4" /></button>
         } />
       </GameHeader>
-      <PlayersBar players={state.players} turn={state.turn} playerId={playerId} />
 
-      <BluffCenter state={state} />
+      <div className="flex-1 min-h-0 flex gap-3">
+        <PlayerRoster
+          players={state.players}
+          turn={state.turn}
+          playerId={playerId}
+          hostId={hostId}
+          isHost={isHost}
+          send={send}
+        />
 
-      {myTurn && !state.current_rank && selected.length > 0 && (
-        <RankPicker rank={rank} setRank={setRank} />
-      )}
+        <div className="flex-1 min-w-0 flex flex-col gap-3">
+          <BluffCenter state={state} />
 
-      <div className="flex items-center gap-2">
-        <span className={`font-heading font-bold text-xs uppercase flex-1 ${myTurn ? "text-neon" : "text-zinc-500"}`} data-testid="turn-indicator">
-          {myTurn
-            ? state.current_rank
-              ? `Your turn — play ${rankName(state.current_rank)}s, challenge or pass`
-              : "Your turn — select cards & claim a rank"
-            : `${state.players.find((p) => p.id === state.turn)?.nickname || ""}'s turn`}
-        </span>
-        <button
-          data-testid="bluff-challenge-btn"
-          onClick={() => send({ type: "action", action: { type: "challenge" } })}
-          disabled={!myTurn || !state.last_claim || lastByMe}
-          className="neo-btn-pink !px-3 !py-2 text-xs"
-        >
-          Challenge
-        </button>
-        <button
-          data-testid="bluff-pass-btn"
-          onClick={() => send({ type: "action", action: { type: "pass" } })}
-          disabled={!myTurn || state.pile_count === 0}
-          className="neo-btn-ghost !px-3 !py-2 text-xs"
-        >
-          Pass
-        </button>
-        <button
-          data-testid="bluff-play-btn"
-          onClick={play}
-          disabled={!myTurn || selected.length === 0 || !claimRank}
-          className="neo-btn !px-3 !py-2 text-xs"
-        >
-          Play {selected.length || ""}
-        </button>
-      </div>
+          {myTurn && !state.current_rank && selected.length > 0 && (
+            <RankPicker rank={rank} setRank={setRank} />
+          )}
 
-      <div className="flex gap-1 overflow-x-auto pt-3 pb-2 px-1" data-testid="bluff-hand">
-        <AnimatePresence initial={false}>
-          {state.hand.map((c, i) => (
-            <motion.div
-              key={`${c.suit}${c.rank}`}
-              layout
-              initial={{ y: 24, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -48, opacity: 0, scale: 0.5 }}
-              transition={{ duration: 0.2 }}
+          <div className="flex items-center gap-2">
+            <span className={`font-heading font-bold text-xs uppercase flex-1 ${myTurn ? "text-neon" : "text-zinc-500"}`} data-testid="turn-indicator">
+              {myTurn
+                ? state.current_rank
+                  ? `Your turn — play ${rankName(state.current_rank)}s, challenge or pass`
+                  : "Your turn — select cards & claim a rank"
+                : `${state.players.find((p) => p.id === state.turn)?.nickname || ""}'s turn`}
+            </span>
+            <button
+              data-testid="bluff-challenge-btn"
+              onClick={() => send({ type: "action", action: { type: "challenge" } })}
+              disabled={!myTurn || !state.last_claim || lastByMe}
+              className="neo-btn-pink !px-3 !py-2 text-xs"
             >
-              <PlayingCard
-                card={c}
-                testId={`hand-card-${i}`}
-                onClick={myTurn ? () => toggleCard(c) : undefined}
-                selected={!!selected.find((s) => s.suit === c.suit && s.rank === c.rank)}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
+              Challenge
+            </button>
+            <button
+              data-testid="bluff-pass-btn"
+              onClick={() => send({ type: "action", action: { type: "pass" } })}
+              disabled={!myTurn || state.pile_count === 0}
+              className="neo-btn-ghost !px-3 !py-2 text-xs"
+            >
+              Pass
+            </button>
+            <button
+              data-testid="bluff-play-btn"
+              onClick={play}
+              disabled={!myTurn || selected.length === 0 || !claimRank}
+              className="neo-btn !px-3 !py-2 text-xs"
+            >
+              Play {selected.length || ""}
+            </button>
+          </div>
+
+          <div className="flex gap-1 overflow-x-auto pt-3 pb-2 px-1" data-testid="bluff-hand">
+            <AnimatePresence initial={false}>
+              {state.hand.map((c, i) => (
+                <motion.div
+                  key={`${c.suit}${c.rank}`}
+                  layout
+                  initial={{ y: 24, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -48, opacity: 0, scale: 0.5 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <PlayingCard
+                    card={c}
+                    testId={`hand-card-${i}`}
+                    onClick={myTurn ? () => toggleCard(c) : undefined}
+                    selected={!!selected.find((s) => s.suit === c.suit && s.rank === c.rank)}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
       </div>
     </div>
   );

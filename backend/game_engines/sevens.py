@@ -18,7 +18,15 @@ class SevensGame:
         self.layout = {s: None for s in SUITS}
         self.turn = next(i for i, pid in enumerate(self.players)
                          if {"suit": "H", "rank": 7} in self.hands[pid])
+        self.finished = []
+        self.eliminated = []
         self.winner = None
+
+    def _is_active(self, pid):
+        return pid not in self.finished and pid not in self.eliminated
+
+    def _active_count(self):
+        return sum(1 for pid in self.players if self._is_active(pid))
 
     def playable(self, card):
         lay = self.layout[card["suit"]]
@@ -30,7 +38,24 @@ class SevensGame:
         return any(self.playable(c) for c in self.hands[pid])
 
     def _next(self):
-        self.turn = (self.turn + 1) % len(self.players)
+        n = len(self.players)
+        i = self.turn
+        for _ in range(n):
+            i = (i + 1) % n
+            if self._is_active(self.players[i]):
+                self.turn = i
+                return
+
+    def _check_game_over(self):
+        if self._active_count() <= 1:
+            if self.finished:
+                self.winner = self.finished[0]
+            else:
+                remaining = [p for p in self.players if self._is_active(p)]
+                if remaining:
+                    self.winner = remaining[0]
+            return True
+        return False
 
     def act(self, pid, action):
         if self.winner:
@@ -54,9 +79,11 @@ class SevensGame:
         self._place(card)
         events = [f"{self.nick[pid]} played {card_label(card)}"]
         if not self.hands[pid]:
-            self.winner = pid
-            events.append(f"{self.nick[pid]} finished all cards and wins!")
-            return events
+            self.finished.append(pid)
+            events.append(f"{self.nick[pid]} finished #{len(self.finished)}!")
+            if self._check_game_over():
+                events.append(f"Game over — {self.nick[self.winner]} wins!")
+                return events
         self._next()
         return events
 
@@ -75,19 +102,40 @@ class SevensGame:
         self._next()
         return [f"{self.nick[pid]} passed"]
 
+    def eliminate(self, pid):
+        if pid not in self.players or not self._is_active(pid):
+            return []
+        self.eliminated.append(pid)
+        self.hands[pid] = []
+        events = [f"{self.nick[pid]} was removed from the game"]
+        was_their_turn = self.players[self.turn] == pid
+        if self._check_game_over():
+            events.append(f"Game over — {self.nick[self.winner]} wins!")
+            return events
+        if was_their_turn:
+            self._next()
+        return events
+
     def scores(self):
         pts = {pid: 0 for pid in self.players}
-        pts[self.winner] = sum(c["rank"] for pid in self.players if pid != self.winner
-                               for c in self.hands[pid])
+        if self.winner:
+            pts[self.winner] = sum(
+                c["rank"] for pid in self.players
+                if pid != self.winner and pid not in self.eliminated
+                for c in self.hands[pid]
+            )
         return pts
 
     def view(self, pid):
-        my_turn = not self.winner and self.players[self.turn] == pid
+        my_turn = (not self.winner and self.players[self.turn] == pid
+                   and self._is_active(pid))
         return {
             "game": "sevens",
             "hand": self.hands.get(pid, []),
             "turn": None if self.winner else self.players[self.turn],
-            "players": [{"id": p, "nickname": self.nick[p], "cards": len(self.hands[p])}
+            "players": [{"id": p, "nickname": self.nick[p], "cards": len(self.hands[p]),
+                         "finished": p in self.finished, "eliminated": p in self.eliminated,
+                         "rank": (self.finished.index(p) + 1) if p in self.finished else None}
                         for p in self.players],
             "layout": self.layout,
             "can_pass": my_turn and not self.has_move(pid),
